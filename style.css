@@ -33,3 +33,4 @@ button,.btn{display:block;margin-top:16px;border:0;background:#e9b8d0;color:#1a1
 .row{display:flex;gap:10px;margin-top:8px}
 #tools{scroll-margin-top:60px}
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}.card{transition:none}}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;margin-top:10px}.day{padding:10px;border-radius:12px;font-size:14px;text-align:center}.day.p{background:#2f7d5a80}.day.a{background:#a83f5c80}.day.h{background:#a8812f80}.day.o{background:#ffffff1f}
