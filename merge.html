@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merge PDFs | Toolglass</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main class="panel"><h2>Merge PDFs</h2><label for="f">PDF files (two or more)</label><input id="f" type="file" accept="application/pdf" multiple><button id="go">Merge PDFs</button></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="tools.js"></script><script src="common.js"></script>
+<script>
+action(async()=>{
+ const files=[...$('f').files];if(files.length<2)throw Error('Choose two or more PDFs.');
+ const out=await PDFLib.PDFDocument.create();
+ for(const f of files){
+  const src=await PDFLib.PDFDocument.load(await f.arrayBuffer());
+  (await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p));
+ }
+ return[new Blob([await out.save()],{type:'application/pdf'}),'merged.pdf',`${out.getPageCount()} pages`];
+});
+</script>
+</body></html>

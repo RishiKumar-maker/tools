@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compress photo | Toolglass</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main class="panel"><h2>Compress photo or signature</h2>
+<label for="f">Image</label><input id="f" type="file" accept="image/*">
+<label for="kb">Maximum size (KB)</label><input id="kb" type="number" value="100" min="5">
+<label>Size in pixels (optional)</label><div class="row"><input id="w" type="number" min="1" placeholder="Width" aria-label="Width"><input id="h" type="number" min="1" placeholder="Height" aria-label="Height"></div>
+<button id="go">Compress image</button></main>
+<script src="tools.js"></script><script src="common.js"></script>
+<script>
+action(async()=>{
+ const f=$('f').files[0],max=$('kb').value*1024;if(!f||!(max>0))throw Error('Choose an image and enter a KB limit.');
+ const img=await createImageBitmap(f);
+ let w=+$('w').value,h=+$('h').value;const fixed=w||h;
+ if(!fixed){w=img.width;h=img.height}
+ w=w||Math.round(h*img.width/img.height);h=h||Math.round(w*img.height/img.width);
+ for(;;){
+  const c=draw(img,w,h);let lo=.3,hi=.95,best;
+  for(let i=0;i<7;i++){const q=(lo+hi)/2,b=await jpg(c,q);if(b.size<=max){best=b;lo=q}else hi=q}
+  best=best||await jpg(c,.3);
+  if(best.size<=max)return[best,'photo.jpg',`${w} × ${h} px`];
+  if(fixed||w<50||h<50)throw Error('Cannot reach that size. Raise the KB limit or lower the pixels.');
+  w=Math.round(w*.85);h=Math.round(h*.85);
+ }
+});
+</script>
+</body></html>

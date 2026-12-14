@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eraser | Toolglass</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main class="panel"><h2>Eraser</h2>
+<p>Paint over a spot or stray object. Works best on smooth areas like sky or water.</p>
+<input id="f" type="file" accept="image/*" aria-label="Image"><label for="s">Brush size</label><input id="s" type="range" min="5" max="100" value="30">
+<canvas id="c" hidden style="width:100%;margin-top:12px;touch-action:none;border-radius:12px"></canvas><button id="go">Erase painted area</button>
+</main>
+<script src="tools.js"></script><script src="common.js"></script>
+<script>
+const c=$('c'),x=c.getContext('2d',{willReadFrequently:true});let img,mask,down;
+$('f').onchange=async()=>{const b=await createImageBitmap($('f').files[0]),k=Math.min(1,2000/Math.max(b.width,b.height));
+ c.width=b.width*k;c.height=b.height*k;x.drawImage(b,0,0,c.width,c.height);img=x.getImageData(0,0,c.width,c.height);mask=new Uint8Array(c.width*c.height);c.hidden=false};
+function paint(e){
+ if(!down||!img)return;
+ const r=c.getBoundingClientRect(),k=c.width/r.width,px=(e.clientX-r.left)*k|0,py=(e.clientY-r.top)*k|0,R=$('s').value*k/2|0;
+ for(let y=-R;y<=R;y++)for(let i=-R;i<=R;i++){const X=px+i,Y=py+y;if(i*i+y*y<=R*R&&X>=0&&Y>=0&&X<c.width&&Y<c.height)mask[Y*c.width+X]=1}
+ x.fillStyle='#e9b8d088';x.beginPath();x.arc(px,py,R,0,7);x.fill();
+}
+c.onpointerdown=e=>{down=true;paint(e)};c.onpointermove=paint;addEventListener('pointerup',()=>down=false);
+action(async()=>{
+ if(!img||!mask.includes(1))throw Error('Choose an image and paint over the spot first.');
+ const W=c.width,d=img.data;let todo=[];mask.forEach((m,i)=>m&&todo.push(i));const all=todo;
+ const near=i=>[i%W?i-1:-1,i%W<W-1?i+1:-1,i-W,i+W].filter(n=>n>=0&&n<mask.length);
+ const blend=(i,k)=>{for(let j=0;j<3;j++)d[i*4+j]=k.reduce((a,n)=>a+d[n*4+j],0)/k.length};
+ while(todo.length){const done=[],rest=[];
+  for(const i of todo){const k=near(i).filter(n=>!mask[n]);if(k.length){blend(i,k);done.push(i)}else rest.push(i)}
+  if(!done.length)break;done.forEach(i=>mask[i]=0);todo=rest}
+ for(let t=0;t<30;t++)for(const i of all)blend(i,near(i));
+ x.putImageData(img,0,0);mask.fill(0);
+ return[await jpg(c,.92),'clean.jpg',`${c.width} × ${c.height} px`];
+});
+</script>
+</body></html>

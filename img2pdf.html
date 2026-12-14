@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Images to PDF | Toolglass</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main class="panel"><h2>Images to PDF</h2><label for="f">Images</label><input id="f" type="file" accept="image/*" multiple><button id="go">Make PDF</button></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="tools.js"></script><script src="common.js"></script>
+<script>
+action(async()=>{
+ const files=[...$('f').files];if(!files.length)throw Error('Choose at least one image.');
+ const pdf=await PDFLib.PDFDocument.create();
+ for(const f of files){
+  const i=await createImageBitmap(f),b=await jpg(draw(i,i.width,i.height),.9);
+  const e=await pdf.embedJpg(await b.arrayBuffer()),s=Math.min(595/e.width,842/e.height),w=e.width*s,h=e.height*s;
+  pdf.addPage([595,842]).drawImage(e,{x:(595-w)/2,y:(842-h)/2,width:w,height:h});
+ }
+ return[new Blob([await pdf.save()],{type:'application/pdf'}),'images.pdf',`${files.length} page(s)`];
+});
+</script>
+</body></html>

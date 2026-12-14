@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passport photo | Toolglass</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main class="panel"><h2>Passport photo</h2>
+<input id="f" type="file" accept="image/*" aria-label="Photo">
+<label for="z">Zoom</label><input id="z" type="range" min="1" max="3" step="0.01" value="1">
+<label for="px">Left and right</label><input id="px" type="range" min="0" max="1" step="0.01" value="0.5">
+<label for="py">Up and down</label><input id="py" type="range" min="0" max="1" step="0.01" value="0.5">
+<canvas id="c" width="413" height="531" style="display:block;width:207px;margin:14px auto"></canvas>
+<label for="m">Output</label><select id="m"><option value="sheet">8 photos on a 4×6 inch sheet</option><option value="one">Single photo</option></select><button id="go">Make photo</button>
+</main>
+<script src="tools.js"></script><script src="common.js"></script>
+<script>
+const c=$('c'),x=c.getContext('2d');let b;
+function show(){if(!b)return;const s=Math.max(413/b.width,531/b.height)*$('z').value,w=b.width*s,h=b.height*s;
+ x.fillStyle='#fff';x.fillRect(0,0,413,531);x.drawImage(b,(413-w)*$('px').value,(531-h)*$('py').value,w,h)}
+$('f').onchange=async()=>{b=await createImageBitmap($('f').files[0]);show()};
+['z','px','py'].forEach(i=>$(i).oninput=show);
+action(async()=>{
+ if(!b)throw Error('Choose a photo first.');
+ if($('m').value==='one')return[await jpg(c,.95),'passport.jpg','3.5 × 4.5 cm'];
+ const o=document.createElement('canvas');o.width=1800;o.height=1200;
+ const y=o.getContext('2d');y.fillStyle='#fff';y.fillRect(0,0,1800,1200);
+ for(let i=0;i<8;i++)y.drawImage(c,44+(i%4)*433,59+(i>>2)*551);
+ return[await jpg(o,.95),'passport-sheet.jpg','4×6 inch sheet'];
+});
+</script>
+</body></html>
