@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendance tracker | Toolglass</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main class="panel"><h2>Attendance tracker</h2>
+<p>Your attendance stays saved on this device. This page never asks for your password.</p>
+<a class="btn" href="https://www.imsnsit.org/imsnsit/" target="_blank" rel="noopener">Log in on IMS</a><p><small id="at"></small></p><h2 id="all"></h2><div id="res" aria-live="polite" style="overflow-x:auto"></div>
+<select id="s" hidden aria-label="Subject"></select><div id="cal" class="cal"></div><label for="r">Required %</label><input id="r" type="number" value="75" min="1" max="99">
+<h3 style="margin-top:22px">Update from IMS</h3>
+<p>Drag the button below to your bookmarks bar. Open your IMS attendance report, then click that bookmark.</p>
+<a id="bm" class="btn">IMS to Toolglass</a><button id="copy">Copy bookmark code</button>
+<details style="margin-top:16px"><summary>Or paste the table</summary><textarea id="t" rows="6" aria-label="Attendance table" placeholder="Paste here, or type: Maths 30 40"></textarea><button id="go">Save and show</button></details>
+<button id="clear">Forget my data</button>
+</main>
+<script src="tools.js"></script><script src="common.js"></script>
+<script>
+let pasted;
+const cells=h=>[...new DOMParser().parseFromString(h,'text/html').querySelectorAll('tr')].map(tr=>[...tr.cells].map(c=>c.textContent.trim()));
+$('t').onpaste=e=>{const h=e.clipboardData.getData('text/html');pasted=h&&cells(h)};
+$('t').oninput=e=>{if(e.inputType!=='insertFromPaste')pasted=null};
+function parse(rows){
+ const head=rows.find(r=>r.slice(1).some(c=>/^[A-Z]{2,}[A-Z -]*\d{2,}/i.test(c))),name=i=>head?.[i]||`Subject ${i}`;
+ const find=re=>rows.find(r=>re.test(r[0]||''));
+ const H=find(/(overall|total)\s*class/i),P=find(/(overall|total)\s*present/i);
+ let list;
+ if(H&&P)list=H.slice(1).map((h,i)=>[name(i+1),+P[i+1],+h]);
+ else{
+  const days=rows.filter(r=>r.length>1&&/\d{1,2}[\/ -]\w+|^[A-Z]{3}[ -]\d/i.test(r[0]));
+  list=Array.from({length:Math.max(0,...days.map(r=>r.length-1))},(_,i)=>{
+   const m=days.map(r=>/^[01+ ]+$/.test(r[i+1]||'')?r[i+1].replace(/[^01]/g,''):'').join('');
+   return[name(i+1),m.split('1').length-1,m.length]});
+ }
+ if(!list.some(s=>s[2]))list=rows.map(r=>r.join(' ').trim().match(/^(.+?)\s+(\d+)[\s\/]+(\d+)$/)).filter(Boolean).map(m=>[m[1],+m[2],+m[3]]);
+ return list.filter(([,p,h])=>h>0&&p>=0&&p<=h);
+}
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function show(rows){
+ const t=+$('r').value,list=parse(rows);
+ if(!(t>0&&t<100)||!list.length){$('res').textContent='No attendance found in that table.';return false}
+ $('res').innerHTML='<table style="width:100%;border-spacing:0 12px"><tr><th align="left">Subject</th><th>%</th><th align="left">Next step</th></tr>'+list.map(([n,p,h])=>`<tr><td>${esc(n)}<br><small>${p} of ${h}</small></td><td align="center">${(p*100/h).toFixed(1)}</td><td>${p*100>=t*h?`Can miss ${Math.floor(p*100/t-h)}`:`Attend the next ${Math.ceil((t*h-100*p)/(100-t))}`}</td></tr>`).join('')+'</table>';
+ days(rows,list);return true;
+}
+function mark(m){
+ if(/^[01+ ]+$/.test(m)){
+  const v=m.replace(/[^01]/g,''),n=v.split('1').length-1;
+  if(n&&n===v.length)return['p',n>1?`Present × ${n}`:'Present'];
+  if(!n)return['a',v.length>1?`Absent × ${v.length}`:'Absent'];
+  return['h',`Present ${n} of ${v.length}`];
+ }
+ return/^(GH|H|HOLIDAY)$/i.test(m)?['h',`Holiday (${esc(m)})`]:['o',esc(m)];
+}
+function days(rows,list){
+ let p=0,h=0;for(const x of list){p+=x[1];h+=x[2]}
+ $('all').textContent=`Overall ${(p*100/h).toFixed(1)}% (${p} of ${h})`;
+ const head=rows.find(r=>r.slice(1).some(c=>/^[A-Z]{2,}[A-Z -]*\d{2,}/i.test(c))),d=rows.filter(r=>r.length>1&&/\d{1,2}[\/ -]\w+|^[A-Z]{3}[ -]\d/i.test(r[0]));
+ $('s').hidden=!d.length;$('cal').innerHTML='';
+ if(!d.length)return;
+ $('s').innerHTML=d[0].slice(1).map((_,i)=>`<option value="${i+1}">${esc(head?.[i+1]||'Subject '+(i+1))}</option>`).join('');
+ $('s').onchange=()=>{const i=+$('s').value;$('cal').innerHTML=d.filter(r=>r[i]).map(r=>{const[c,t]=mark(r[i]);return`<div class="day ${c}"><b>${esc(r[0])}</b><br>${t}</div>`}).join('')};
+ $('s').onchange();
+}
+const load=()=>{try{return JSON.parse(localStorage.getItem('att'))}catch(e){return null}};
+function save(rows){
+ if(!show(rows))return;
+ const at=new Date().toLocaleString();
+ localStorage.setItem('att',JSON.stringify({rows,at}));$('at').textContent=`Updated ${at}`;
+}
+function start(){
+ if(location.hash.startsWith('#d=')){
+  try{const rows=JSON.parse(decodeURIComponent(location.hash.slice(3))).map(r=>r.map(String));history.replaceState(null,'',location.pathname);save(rows);return}catch(e){}
+ }
+ const s=load();if(s){show(s.rows);$('at').textContent=`Updated ${s.at}`}
+}
+function grab(url){
+ const find=w=>{try{const all=[...w.document.querySelectorAll('table')].filter(t=>/overall\s*(present|class)/i.test(t.textContent));if(all.length)return all.pop();for(let i=0;i<w.frames.length;i++){const t=find(w.frames[i]);if(t)return t}}catch(e){}};
+ const t=find(window);
+ if(!t){alert('Open your IMS attendance report first.');return}
+ open(url+'#d='+encodeURIComponent(JSON.stringify([...t.rows].map(r=>[...r.cells].map(c=>c.textContent.trim())))));
+}
+$('bm').href='javascript:'+encodeURIComponent(`(${grab})(${JSON.stringify(location.href.split('#')[0])})`);
+$('copy').onclick=()=>navigator.clipboard.writeText($('bm').href).then(()=>$('copy').textContent='Copied');
+$('go').onclick=()=>save(pasted&&pasted.length?pasted:$('t').value.split('\n').map(l=>l.split('\t').map(c=>c.trim())));
+$('r').onchange=()=>{const s=load();if(s)show(s.rows)};
+$('clear').onclick=()=>{localStorage.removeItem('att');location.reload()};
+addEventListener('hashchange',start);start();
+</script>
+</body></html>

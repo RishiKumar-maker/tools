@@ -8,4 +8,5 @@ const TOOLS=[
  {id:'passport',name:'Passport photo',cat:'Photo',url:'passport.html',info:'Crop to size and make a print sheet.'},
  {id:'eraser',name:'Eraser',cat:'Photo',url:'eraser.html',info:'Brush away spots and stray objects.'},
  {id:'split',name:'Split PDF',cat:'PDF',url:'split.html',info:'Keep only the pages you need.'},
+ {id:'attendance',name:'Attendance tracker',cat:'College',url:'attendance.html',info:'Saved on your device, updated from IMS in one click.'},
 ];
